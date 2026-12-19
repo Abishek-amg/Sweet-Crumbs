@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sweet Crumbs — Artisanal Bakery & Table Booking
 
-## Getting Started
+## Overview
+**Sweet Crumbs** is a full-stack, mobile-responsive bakery and café web application where visitors can browse the daily menu, sign up or log in, reserve a table online, and track their reservations, while administrators manage bookings and menu items from a dedicated dashboard.
 
-First, run the development server:
+- **Name:** Sweet Crumbs
+- **Theme:** Warm artisanal bakery & café palette — soft cream (`#FDF8F3`), espresso brown (`#3B2314`), and golden crust (`#C87D32`) with responsive cards and mobile-first navigation.
+- **Purpose:** Streamline table reservations and daily menu management for a neighborhood bakery with role-based access control (`customer` and `admin`) and database-enforced security.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+---
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Key Features
+- **Home (`/`):** Hero banner, bakery highlights, hours, and quick navigation.
+- **Daily Menu (`/menu`):** Live menu loaded from the database with category filtering (`All`, `Pastries`, `Breads`, `Cakes`, `Drinks`) and image fallbacks.
+- **Authentication (`/signup`, `/login`):** Email/password authentication; every new sign-up is automatically assigned the `customer` role.
+- **Table Booking (`/book`):** Authenticated booking form with client & database validation (blocks past dates, closed Mondays, and invalid guest counts) and duplicate-submission protection (`idempotency_key` + unique slot constraints).
+- **My Bookings (`/my-bookings`):** Customers view only their own reservations and live status (`pending`, `confirmed`, `cancelled`).
+- **Admin Dashboard (`/admin`, `/admin/bookings`, `/admin/menu`):** Admin-only views to inspect all bookings (including past dates), confirm/cancel/delete reservations, and add/edit/delete menu items.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Tech Stack
 
-## Learn More
+### Frontend
+- **Next.js 16.5.2 (App Router, Turbopack)** & **React 19** with **TypeScript**
+- **Tailwind CSS v4** for responsive styling across desktop and mobile viewports
+- **Lucide React** for UI icons
+- **`@supabase/ssr` & `@supabase/supabase-js`** for browser-side queries and auth state
 
-To learn more about Next.js, take a look at the following resources:
+### Backend (Server, Auth & API)
+- **Next.js Server Components & Proxy (`src/proxy.ts` + `src/lib/supabase/middleware.ts`):** Server-side session reading, route protection (`/book`, `/my-bookings`, `/admin*`), and role-based redirects.
+- **Supabase Auth:** JWT-based email/password authentication and session cookies.
+- **Supabase Data API (PostgREST):** Auto-generated REST endpoints protected by Row Level Security (RLS).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### DBMS (Database Management System)
+- **PostgreSQL (hosted on Supabase):**
+  - **Tables:** `profiles`, `menu_items`, `bookings` (defined in [supabase/schema.sql](supabase/schema.sql)).
+  - **Security & Integrity:** Row Level Security (RLS) policies, `is_admin()` (`SECURITY DEFINER`) helper, `handle_new_user()` trigger (assigns `'customer'` on sign-up), `validate_booking_date()` trigger, `CHECK` constraints, and `UNIQUE` idempotency constraints.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## Local Setup & Commands
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **Database:** Run [supabase/schema.sql](supabase/schema.sql) in the **Supabase SQL Editor**.
+2. **Environment:** Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+3. **Install & Run:**
+   ```bash
+   npm install
+   npm run dev
+   ```
+4. **Build & Test:**
+   ```bash
+   npm run lint
+   npm run build
+   npx playwright test
+   ```
