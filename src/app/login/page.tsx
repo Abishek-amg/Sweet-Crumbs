@@ -8,17 +8,24 @@ import { createClient } from "@/lib/supabase/client";
 
 function getSafeRedirectPath(value: string | null): string {
   if (!value) return "/";
-  // Only allow same-origin relative paths; reject protocol-relative URLs
-  // (//evil.com), backslash tricks (/\evil.com), and absolute URLs.
+  // Reject control characters, backslashes, protocol-relative URLs, and external origins.
   if (
+    /[\u0000-\u001F\u007F\\]/.test(value) ||
     !value.startsWith("/") ||
     value.startsWith("//") ||
-    value.startsWith("/\\") ||
-    value.includes("\\")
+    value.startsWith("/\\")
   ) {
     return "/";
   }
-  return value;
+  try {
+    const parsed = new URL(value, "http://localhost");
+    if (parsed.origin !== "http://localhost") {
+      return "/";
+    }
+    return parsed.pathname + parsed.search + parsed.hash;
+  } catch {
+    return "/";
+  }
 }
 
 function getErrorMessage(err: unknown, fallback: string): string {
